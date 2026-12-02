@@ -4,6 +4,14 @@
 
 **已实际交叉编译生成 `PocketAgent.3dsx`；未做真机、模拟器或真实付费 API 测试。** 主机端逻辑与本地 HTTPS 测试通过，详见 [验证记录](docs/VALIDATION.md)。Luma 版本是目标环境，不代表已经验证该版本上的实际行为。
 
+## 双屏界面预览
+
+下图由桌面端使用客户端的绘图代码和内置中文字库生成。点击图片可查看大图。
+
+| 文字聊天 | 接口设置 |
+| :---: | :---: |
+| [<img src="docs/preview-chat.png" width="360" alt="上屏显示中文对话，下屏显示草稿和发送按钮">](docs/preview-chat.png) | [<img src="docs/preview-settings.png" width="360" alt="上屏提示密钥已隐藏，下屏列出地址、密钥和模型等设置">](docs/preview-settings.png) |
+
 ## 安装与第一次聊天
 
 1. 关闭掌机后取出 SD 卡。若下载 **SD 安装包**，将解压得到的 `3ds/` 文件夹复制到 SD 卡根目录；若使用完整源码项目，将 `sdmc/` **里面的内容**复制到 SD 卡根目录。得到：

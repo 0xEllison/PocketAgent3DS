@@ -1,0 +1,11 @@
+build/
+*.elf
+*.map
+*.3dsx
+*.smdh
+config.json
+config.json.*
+inbox.txt
+!sdmc/3ds/PocketAgent/inbox.txt
+tests/.build/
+__pycache__/

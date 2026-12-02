@@ -1,0 +1,9 @@
+rm -rf build PocketAgent.3dsx PocketAgent.smdh PocketAgent.elf
+core.cpp
+main.cpp
+network.cpp
+ui.cpp
+cJSON.c
+built ... PocketAgent.smdh
+linking PocketAgent.elf
+built ... PocketAgent.3dsx

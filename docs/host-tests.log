@@ -1,0 +1,10 @@
+core: 57 checks passed
+PASS HTTPS + Unicode escapes + multi-turn request + Bearer header
+PASS HTTP 400/401/403/404/429/500 + no raw server-error disclosure
+PASS redirects refused
+PASS malformed JSON + response size cap
+PASS untrusted CA + hostname mismatch rejected
+PASS active request cancellation
+PASS 10-second total timeout
+HTTPS fixture: all checks passed (host libcurl; not 3DS TLS execution)
+PASS shared framebuffer renderer produced host previews

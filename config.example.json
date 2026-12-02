@@ -1,0 +1,9 @@
+{
+  "url": "https://api.openai.com/v1",
+  "url_mode": "auto",
+  "api_key": "",
+  "model": "gpt-4o-mini",
+  "timeout_seconds": 60,
+  "max_tokens": 512,
+  "custom_ca": false
+}

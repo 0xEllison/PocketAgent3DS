@@ -1,87 +1,82 @@
-# Pocket Agent for New 3DS — 文字聊天 MVP 0.1.0
+# Pocket Agent for New 3DS · v0.2.0
 
-原生 C++17 / libctru 双屏 AI 客户端，目标设备为 **New Nintendo 3DS + Luma3DS 13.3.3**。模型在远端运行，掌机发送 OpenAI-compatible Chat Completions 请求。无需专用中转服务。
+在 New Nintendo 3DS 上与云端 AI 聊天。用下屏输入或导入问题，在上屏阅读回复。客户端通过 HTTPS 直连你选择的 OpenAI-compatible Chat Completions 服务，支持中文显示、多轮对话和网络测试。
 
-**已实际交叉编译生成 `PocketAgent.3dsx`；未做真机、模拟器或真实付费 API 测试。** 主机端逻辑与本地 HTTPS 测试通过，详见 [验证记录](docs/VALIDATION.md)。Luma 版本是目标环境，不代表已经验证该版本上的实际行为。
+**[下载 SD 安装包](https://github.com/0xEllison/PocketAgent3DS/releases/download/v0.2.0/PocketAgent3DS-v0.2.0-SD.zip)** · [单独下载 .3dsx](https://github.com/0xEllison/PocketAgent3DS/releases/download/v0.2.0/PocketAgent.3dsx) · [版本说明与完整项目包](https://github.com/0xEllison/PocketAgent3DS/releases/tag/v0.2.0)
 
-## 双屏界面预览
+## 真机运行
 
-下图由桌面端使用客户端的绘图代码和内置中文字库生成。点击图片可查看大图。
+在 New 3DS / Luma3DS 13.3.3 上，测试者发送 `hello` 并收到 “Hello! How can I help you today?”。实拍来自发布前的 TLS TEST 构建，正式版使用相同的聊天和 TLS 实现，更新了界面版本号和 HTTP 客户端标识。验证范围见[测试记录](docs/VALIDATION.md)。
 
-| 文字聊天 | 接口设置 |
+| 真机收到模型回复 | 在掌机上选择模型 |
 | :---: | :---: |
-| [<img src="docs/preview-chat.png" width="360" alt="上屏显示中文对话，下屏显示草稿和发送按钮">](docs/preview-chat.png) | [<img src="docs/preview-settings.png" width="360" alt="上屏提示密钥已隐藏，下屏列出地址、密钥和模型等设置">](docs/preview-settings.png) |
+| [<img src="docs/hardware-chat.jpg" width="300" alt="New 3DS 上屏显示 hello 和助手的完整回复">](docs/hardware-chat.jpg) | [<img src="docs/hardware-settings.jpg" width="300" alt="New 3DS 下屏选中模型名称，上屏显示当前配置值">](docs/hardware-settings.jpg) |
 
-## 安装与第一次聊天
+查看桌面端渲染的界面细节：[中文对话](docs/preview-chat.png) · [接口设置](docs/preview-settings.png)
 
-1. 关闭掌机后取出 SD 卡。若下载 **SD 安装包**，将解压得到的 `3ds/` 文件夹复制到 SD 卡根目录；若使用完整源码项目，将 `sdmc/` **里面的内容**复制到 SD 卡根目录。得到：
+## 安装与升级
 
-   ```text
-   SD:/3ds/PocketAgent/PocketAgent.3dsx
-   SD:/3ds/PocketAgent/PocketAgent.smdh
-   SD:/3ds/PocketAgent/inbox.txt          # 中文示例，可自行替换
-   ```
+1. 首次安装时，关机取出 SD 卡，解压安装包，把里面的 `3ds/` 合并到 SD 卡根目录。启动文件应位于 `SD:/3ds/PocketAgent/PocketAgent.3dsx`。程序已内置中文字库和公共 CA。
+2. **从旧版升级**时，只需覆盖上述 `PocketAgent.3dsx`。保留自己的 `config.json`、`inbox.txt` 和自定义 CA。
+3. 在电脑上按下一节填写配置，或将卡插回主机，在 Homebrew Launcher 中打开 **Pocket Agent**，按 **Y** 设置 URL、Key 和模型名，选择 **保存并返回**。主机需要连接 Wi-Fi，系统日期应正确。
 
-   字体与公共 CA 已打包进 `.3dsx`，不用另外复制 `romfs/`。也可自行创建上述目录，把项目根目录的 `.3dsx`、`.smdh` 放入其中。
+## 在电脑上填写 URL、Key 和模型
 
-2. 确认系统已连接 Wi-Fi，日期与时间正确。通过已有的 **Homebrew Launcher** 启动 Pocket Agent。这是用户态自制程序，不修改 Luma、固件或系统文件。本版不提供 `.cia`。
-3. 按 **Y** 进入设置，逐项设置 HTTPS URL、API Key 和模型名。A 编辑，方向键移动；触摸某行也可编辑。选择 **保存并返回**。
-4. 按 **A** 输入消息并确认；按 **X** 发送。成功后，上屏显示回复与当前会话，下屏保留输入和操作按钮。
-5. 需要中文输入时，可先在电脑把 `inbox.txt` 改成 UTF-8 文本，再在掌机触摸 **SD 导入**。导入只生成草稿，按 X 才会发送。
+关机取卡后，用纯文本编辑器打开 **`SD:/3ds/PocketAgent/config.json`**。如果还没有这个文件，把同目录的 `config.example.json` 复制一份并命名为 `config.json`。从源码安装时可使用[仓库中的模板](config.example.json)。文件名应以 `.json` 结尾。
 
-首次没有配置时使用示例 URL/模型，Key 为空，不能发送；必须换成服务商实际可用的模型与凭据。不要把真实 Key 填进源码或公开的示例文件。
+以下示例使用占位域名。把 `url` 换成服务商的 HTTPS 地址，将自己的 Key 粘贴在 `api_key` 的双引号之间，将 `model` 换成账号可用的模型 ID。保存为 UTF-8（无 BOM），安全弹出 SD 卡，插回掌机并重新启动客户端。
 
-## 操作
+```json
+{
+  "url": "https://your-provider.example/v1",
+  "url_mode": "auto",
+  "api_key": "",
+  "model": "your-model-id",
+  "timeout_seconds": 90,
+  "max_tokens": 512,
+  "custom_ca": false
+}
+```
 
-| 按键/触摸 | 操作 |
-| --- | --- |
-| A / 写消息 / 草稿区域 | 打开系统键盘编辑草稿 |
-| X / 发送 | 发送草稿，非流式等待完整回复 |
-| Y / 设置 | 编辑连接配置 |
-| 上/下 | 聊天时逐行滚动，设置时选择项目 |
-| L / R | 上屏历史向前/向后翻 10 行 |
-| B | 请求中取消；设置中放弃未保存修改 |
-| SELECT 两次 | 清空本次会话和草稿；其他操作取消确认 |
-| START | 取消请求，等待线程清理后退出 |
-| SD 导入 | 读取 `SD:/3ds/PocketAgent/inbox.txt`，不删除原文件 |
-
-请求中可滚动已有回复、取消和退出。编辑、设置、新建和再次发送在请求结束后恢复。失败或取消后草稿保留，服务端可能已收到请求或计费；程序不会自动重试。
-
-## URL、认证和模型
-
-所有设置都能在设备上完成。配置保存在 `SD:/3ds/PocketAgent/config.json`。也可以从 `config.example.json` 复制一份到该位置，关机后在电脑编辑。
-
-| URL 模式 | 输入示例 | 最终请求地址 |
+| 你拿到的地址 | 模式 | 客户端如何使用 |
 | --- | --- | --- |
-| `auto`（默认） | `https://example.com/v1` | `https://example.com/v1/chat/completions` |
-| `auto` | `https://example.com/v1/chat/completions` | 原样使用，不重复追加 |
-| `base` | `https://example.com/custom` | `https://example.com/custom/chat/completions` |
-| `endpoint` | `https://example.com/custom/inference` | 原样使用 |
+| `https://your-provider.example/v1` | `auto` | 追加 `/chat/completions` |
+| `https://your-provider.example/v1/chat/completions` | `auto` | 直接使用完整端点 |
+| 自定义完整路径，如 `https://your-provider.example/inference` | `endpoint` | 直接使用该路径 |
+| 自定义前缀，如 `https://your-provider.example/gateway/v1` | `base` | 在前缀后追加 `/chat/completions` |
 
-末尾 `/` 会被移除。不自动补 `/v1`；提供商要求 `/v1` 时请自己填写。仅接受 HTTPS、ASCII 域名或 IPv4，可含端口；国际域名请使用 Punycode。不支持 IPv6、URL 用户凭据、查询参数、片段、HTTP、代理及重定向。自建服务也需要有效 HTTPS，或使用下述自定义 CA。
+`/v1` 是否需要由服务商决定。Key 只填令牌本身，客户端会添加 `Bearer ` 前缀。Key 以明文保存在 SD 卡；请勿分享实际配置、其 `.tmp` 或 `.bak` 文件。**`inbox.txt` 是待发送的聊天草稿，请勿把 Key 放进去。**
 
-请求为 `POST`，使用 `Authorization: Bearer <设备配置的 Key>`，JSON 包含 `model`、`messages`、`stream:false`，默认附带 `max_tokens:512`。返回格式必须是 `choices[0].message.content` 字符串。对只接受 `max_completion_tokens` 或不接受 `max_tokens` 的模型，将设置里的 `max_tokens` 设为 **0**，客户端会省略此参数，由服务端决定上限。服务端仍可能返回超出客户端容量的文本。
+## 发送第一条消息
 
-本版不支持 Responses API、Azure 的 `api-key` 认证方式、Anthropic 原生接口、工具调用、图片输入或流式 SSE。所谓 compatible 指上述文本 Chat Completions 子集，并不保证所有服务商或模型均可直接使用。
+1. 按 **A** 打开系统键盘，输入 `hello` 并确认。按 **X** 发送，上屏会显示问题和回复。后续提问会带上最近的成功问答。
+2. 要发送中文，可在电脑上编辑 `SD:/3ds/PocketAgent/inbox.txt`，保存为 UTF-8。回到掌机点 **SD 导入**，预览草稿后按 **X**。系统键盘能输入的语言取决于主机地区，当前版本没有自带拼音输入法。
+3. 用 **↑ / ↓** 逐行浏览，**L / R** 翻页。请求中按 **B** 取消，失败或取消后会保留草稿。连续按两次 **SELECT** 清空会话，**START** 退出。
 
-## 中文显示与输入
+## 连通性与超时
 
-- `.3dsx` 内置从 Noto Sans Mono CJK SC 2.004 生成的 42,220 个 BMP 位图字形，不依赖机器地区字体。常用简繁中文、日文及拉丁字符可显示；缺失生僻字、扩展区汉字和 emoji 显示为 `?`。
-- 使用 libctru 系统键盘，客户端没有自带拼音输入法。**多数海外地区系统不能直接输入完整中文；Luma3DS 本身不会给系统键盘增加中文输入法。** 日版通常有日文输入，能否输入某个汉字不等同于支持中文拼音。具体键盘以设备固件/地区为准，本项目未真机验证。
-- 键盘上限 1,024 个 UTF-16 单元；发送文本最多 4,096 UTF-8 字节。较长的 SD 草稿会先阻止打开键盘，避免被系统静默截断；可在电脑编辑后重新导入。
-- `inbox.txt` 接受 UTF-8（可带 BOM），最多 4,096 字节。不接受 UTF-16、GBK 或内嵌 NUL。草稿只显示前三行预览；长文请在电脑确认全文。
-- 聊天按 8px ASCII / 16px 其他字符换行；没有 Markdown 排版、文本选择、复杂脚本塑形、RTL 排版或自动标点禁则。
+在聊天待机界面按 **B** 开始网络测试。屏幕依次显示本机 IPv4、系统 DNS、连接 `223.5.5.5:443` 的 TCP Ping 耗时，以及百度首页和当前 API 的解析地址与 HTTPS 结果。上下键滚动，测试中按 B 取消，完成后按 A 重测或 B 返回。
 
-## HTTPS、超时与数据处理
+诊断对站点发出无凭据的 HEAD 请求。**诊断里的 HTTP 405 表示服务器有回应**，接口可以仅接受聊天所用的 POST。实际发送时，401/403 提示检查凭据和权限，404 提示检查地址，429 提示检查额度或限流。超时会显示耗时、设定时限和最后观测到的阶段，例如 TCP 已连接或正文已发出。
 
-- 使用 devkitPro `3ds-curl` + mbedTLS，要求至少 TLS 1.2。证书链验证和主机名验证始终开启，设置中没有跳过验证开关。[curl 证书验证说明](https://curl.se/libcurl/c/CURLOPT_SSL_VERIFYPEER.html)、[主机名验证说明](https://curl.se/libcurl/c/CURLOPT_SSL_VERIFYHOST.html)。
-- 内置 Mozilla CA bundle 来自 [curl CA Extract](https://curl.se/docs/caextract.html)，证书数据日期 **2026-11-05**。CA 会过时，后续可替换 bundle 后重编译。
-- 自建私有 CA：把 PEM 根 CA/所需信任链放到 `SD:/3ds/PocketAgent/cacert.pem`，设置中将 CA 切为 **SD** 并保存。此文件替代内置信任库，应包含要使用的全部 CA。验证仍然开启，缺失、过期、不受信任或主机名不符均失败。
-- 连接超时 15 秒；总超时默认 60 秒，可设 10～180 秒；传输速率连续 20 秒低于 1 字节/秒也会失败。总超时更短时优先触发。官方 3ds-curl 使用**同步 DNS**，DNS 系统调用中无法及时中断，因此这些时间不是硬性墙钟上限；取消/退出/休眠时的响应可能延迟到 DNS 返回。UI 与网络线程分开。
-- 接口非 2xx、认证/额度/端点错误、DNS/TLS/连接失败、无文本 JSON、超时、取消和超限均有提示。状态栏仅附 HTTP/curl 数字码；**不显示服务端原始错误正文、请求头或 Key，不启用 curl 调试日志**。
-- Key 输入隐藏，SD 配置**明文保存**。使用临时文件和备份替换以减少损坏风险；断电可能残留 `.tmp`/`.bak`，恢复、删除或分享 SD 备份时一并处理。FAT 不提供可靠的文件权限或加密。本版不提供内存取证防护。
-- 会话/草稿只在内存，不自动写聊天日志。成功后才将问答加入上下文；失败重试不会重复加入用户消息。保留最近最多 6 轮、32 KiB 文本，超出时按完整问答对丢弃最旧内容。修改并保存配置会清空上下文，避免发给另一服务。
-- 每条回复最多 16 KiB；HTTP 响应正文最多 128 KiB；序列化请求最多 64 KiB。超过上限明确报错，不默默截断。极端转义使请求超过 64 KiB 时请新建对话。
+聊天使用 `timeout_seconds` 作为总时限，默认 60 秒，可设 10～180 秒；上面的示例使用 90 秒。TCP 连接、TLS 握手和等待完整回复共享这段时间。单次诊断探测使用独立的 12 秒连接、20 秒总时限。系统 DNS 是同步调用，解析期间取消或退出可能需要等待系统返回。
+
+## 接口与设备限制
+
+- 使用 IPv4 和 HTTPS，校验证书链及主机名。自建服务可将可信 PEM 根 CA 放入 `SD:/3ds/PocketAgent/cacert.pem` 并设 `custom_ca: true`。此文件会替代内置 CA 库。服务端需支持 TLS 1.2。
+- 请求采用 Bearer 认证的 Chat Completions POST，发送 `model`、`messages`、`stream:false`。客户端读取 `choices[0].message.content`。如果模型拒绝 `max_tokens`，设为 0 可省略该字段。URL 不支持查询串、片段、内嵌凭据或重定向。
+- 草稿最多 4,096 UTF-8 字节，单条回复最多 16 KiB，响应正文最多 128 KiB，上下文保留最近最多 6 轮、32 KiB 文本。会话和草稿仅在内存中保存。系统键盘最多编辑 1,024 个 UTF-16 单元。
+- 字库内置 42,220 个 BMP 字形，支持常用简繁中文，缺失字形显示为 `?`。区域输入法、休眠恢复和更多设备组合的测试进度见[真机验收表](docs/HARDWARE_CHECKLIST.md)。
+
+## 路线图
+
+| 下一步 | 计划中的交互 |
+| --- | --- |
+| 语音 | 用麦克风录一段话，转成可编辑的草稿，确认后发送。 |
+| 手写 | 在下屏用触控笔写字，识别后校对文字，再加入对话。 |
+| 拍照 | 用掌机摄像头拍照并预览，附上问题，发送给支持图像输入的模型。 |
+
+以上为后续计划。本版发布的是文字聊天。
 
 ## 构建
 
@@ -147,10 +142,4 @@ tools/ tests/         构建、字体生成、主机验证
 docs/                 验证记录、预览、真机验收步骤
 ```
 
-## 已知限制与后续
-
-没有真实 New 3DS/Luma 13.3.3、模拟器或商业 API 验证。首次必须按 [真机验收表](docs/HARDWARE_CHECKLIST.md) 检查启动、系统键盘、SD、TLS、断网和休眠。主机测试不能证明 3DS mbedTLS 与实际服务的证书算法/密码套件兼容。只支持 TLS 1.3 的服务不会连接；服务端需保留兼容的 TLS 1.2 配置。休眠/切换应用会请求取消正在执行的请求，恢复后可手动重试，未实现网络服务自动重建。
-
-会话无持久化、没有 API tool/Agent 执行循环。语音、手写识别、流式接收、自带拼音键盘、历史管理和 `.cia` 打包留作后续扩展。Old 3DS 不在本版验证目标内。
-
-项目自有代码采用 MIT，字体、CA、第三方源码和链接库各自保留其许可，见 [第三方清单](licenses/THIRD_PARTY.md)。
+项目自有代码采用 MIT，字体、CA 和第三方库的许可见[第三方清单](licenses/THIRD_PARTY.md)。

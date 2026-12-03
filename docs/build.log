@@ -1,5 +1,6 @@
 rm -rf build PocketAgent.3dsx PocketAgent.smdh PocketAgent.elf
 core.cpp
+diagnostics.cpp
 main.cpp
 network.cpp
 ui.cpp

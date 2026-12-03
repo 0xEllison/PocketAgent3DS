@@ -6,5 +6,7 @@ PASS malformed JSON + response size cap
 PASS untrusted CA + hostname mismatch rejected
 PASS active request cancellation
 PASS 10-second total timeout
+PASS non-streaming response after 23 seconds of silence
+PASS verified HTTPS POST after an 18-second TLS handshake delay
 HTTPS fixture: all checks passed (host libcurl; not 3DS TLS execution)
 PASS shared framebuffer renderer produced host previews

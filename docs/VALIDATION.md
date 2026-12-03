@@ -1,6 +1,12 @@
 # 实际验证记录
 
-日期：2026-12-02（Asia/Shanghai）。以下记录来自本次实际执行，不代表真机或模拟器运行成功。
+日期：2026-12-03（Asia/Shanghai），版本 0.2.0。
+
+## 真机文字聊天
+
+用户在 New 3DS / Luma3DS 13.3.3 上发出 hello，收到英文回复。照片记录了模型设置和完整首轮问答。[真机聊天](hardware-chat.jpg) · [真机设置](hardware-settings.jpg)
+
+真机使用 TLS TEST 构建；正式构建的运行时代码仅更新了界面版本号和 HTTP User-Agent。正式附件经过下列交叉编译、资源和主机检查。
 
 ## 交叉编译
 
@@ -24,10 +30,10 @@ devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e
 
 执行：`./tools/build_docker.sh clean`，然后 `./tools/build_docker.sh`。完整输出见 [build.log](build.log)。生成 `.3dsx`、`.smdh` 与带符号 `.elf`；没有生成 `.cia`。
 
-交付 `.3dsx` 为 **2,766,388 字节**，SHA-256：
+交付 `.3dsx` 为 **2,785,584 字节**，SHA-256：
 
 ```text
-5fb2b67bdec2eba510d00d36b7e3165aa4a13150dd5daac78b0987527eed498d
+1740e5fcd8a4a812eca2f6a2334cc5d470169472fc9f6047cdda4f50949a67f2
 ```
 
 ## 二进制与资源检查
@@ -46,16 +52,21 @@ devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e
 - 302 重定向被拒绝，未跟随；无效 JSON、128 KiB 响应上限均触发错误。
 - 不受信任 CA、证书主机名不符都拒绝连接。
 - 活动请求取消通过；10 秒总超时触发 curl 28。
+- TLS 握手延迟 18 秒、非流式服务静默 23 秒两种情况均成功完成 POST 并读取回复；设置的总超时仍生效。
 - 未发现 UBSan 诊断。测试凭据与证书临时生成并清理，未使用真实 API Key。
 
-主机的 TLS 后端与 3DS 的 mbedTLS 不同；上述结果不能推导为 3DS TLS 已成功。没有向真实商业模型发起请求。macOS 27 自带 ASan 在运行时初始化阶段挂起，本次改用 UBSan；**没有宣称 ASan 通过**。
+主机 HTTPS 自动化测试使用本地服务和临时凭据。真机联网结果见本页开头。macOS 27 自带 ASan 在运行时初始化阶段挂起，本次改用 UBSan；**没有宣称 ASan 通过**。
 
 ## 界面检查
 
 通过：用应用共用的 `source/ui.cpp`、字库、framebuffer 地址转换函数，在主机生成两屏像素预览，人工检查中文、换行、隐藏 Key 提示、按钮、状态栏与底部边界。可见 [聊天预览](preview-chat.png) 与 [设置预览](preview-settings.png)。图上明确标注 HOST RENDER，**不是掌机截图**。这不验证显示硬件、触摸坐标或系统键盘 applet。
 
+## 网络测试（0.1.1）
+
+主机执行了与 3DS 共用的诊断请求代码。TCP Ping 返回 15 ms，百度首页 HEAD 返回 HTTP 200，已配置的兼容接口 HEAD 返回 HTTP 405。单独向无效域名和本机关闭的端口测试，分别显示 DNS 解析失败和 TCP 连接失败。以上耗时仅代表本次桌面网络环境。设备 IP、DNS 表读取、设备按钮和取消/休眠行为需要真机验证。
+
 ## 未验证与边界
 
-没有 New 3DS / Luma3DS 13.3.3 真机或模拟器执行记录。实际启动、HBL/RomFS 挂载、地区键盘能力、SD FAT 行为、目标服务 TLS/证书兼容、断网恢复、休眠/HOME 和退出都待 [真机验收](HARDWARE_CHECKLIST.md)。官方 3ds-curl 同步 DNS 可能延迟取消与超时，已在 README 明确说明。
+真机已观察到启动、中文界面、TCP / DNS / HTTPS 诊断以及一次文字问答。多轮对话、不同地区键盘、断网、休眠和 SD 卡异常恢复的设备验收仍待补充，见[真机验收表](HARDWARE_CHECKLIST.md)。
 
 安装包和完整源码包由 `tools/package_release.py` 生成，仅收录明确列出的发布文件，不包含设备 `config.json`、临时配置、备份配置或主机测试中间文件。`SHA256SUMS.txt` 提供逐文件校验。

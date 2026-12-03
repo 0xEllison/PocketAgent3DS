@@ -17,7 +17,9 @@ private:
 };
 struct ChatLine { std::string text; bool assistant; };
 struct View {
-    bool settings=false,busy=false;
+    bool settings=false,busy=false,diagnostics=false;
+    std::vector<std::string> diagnosticLines;
+    int diagnosticScroll=0;
     int selected=0,scroll=0;
     std::string draft,status="欢迎使用。先按 Y 配置接口并保存。";
     Config config;

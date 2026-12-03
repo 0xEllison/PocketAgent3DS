@@ -19,6 +19,11 @@ token = secrets.token_hex(24)
 requests = []
 failures = []
 class Handler(http.server.BaseHTTPRequestHandler):
+    def setup(self):
+        if getattr(self.server, "slow_tls", False):
+            time.sleep(18)
+            self.request.do_handshake()
+        super().setup()
     def log_message(self, *_): pass
     def do_POST(self):
         requests.append(self.path)
@@ -26,6 +31,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.headers.get("Authorization") != "Bearer " + token: failures.append("authorization")
         if data.get("stream") is not False or data.get("model") != "fixture-model": failures.append("protocol")
         if [m["content"] for m in data.get("messages", [])] != ["上一问", "上一答", "请用中文回答：你好"]: failures.append("context")
+        if self.path=="/delayed": time.sleep(23)
         if self.path in ("/slow", "/cancel"): time.sleep(12)
         code = int(self.path[1:]) if self.path[1:].isdigit() else 200
         if self.path == "/redirect": code = 302
@@ -56,7 +62,7 @@ with tempfile.TemporaryDirectory(prefix="pocketagent-tls-") as tmp:
     env = dict(os.environ, POCKET_TEST_TOKEN=token)
     def run(path, ca="trusted", host=base):
         start = time.monotonic()
-        result = subprocess.run([driver, host+path, str(d/(ca+".pem")), "cancel" if path=="/cancel" else "normal"], env=env, capture_output=True, text=True, timeout=20, check=True)
+        result = subprocess.run([driver, host+path, str(d/(ca+".pem")), {"/slow":"timeout","/cancel":"cancel","/delayed":"delayed","/slow-tls":"slow-tls"}.get(path,"normal")], env=env, capture_output=True, text=True, timeout=50, check=True)
         assert token not in result.stdout + result.stderr
         return tuple(map(int, result.stdout.split())), time.monotonic()-start
     result, _ = run("/ok");assert result == (1,200,0,1), result
@@ -76,6 +82,16 @@ with tempfile.TemporaryDirectory(prefix="pocketagent-tls-") as tmp:
     print("PASS active request cancellation")
     result,elapsed=run("/slow");assert result[0]==0 and result[2]==28 and 9<=elapsed<15, (result,elapsed)
     print("PASS 10-second total timeout")
+    result,elapsed=run("/delayed");assert result==(1,200,0,1) and elapsed>=23
+    print("PASS non-streaming response after 23 seconds of silence")
+    slow = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    slow.slow_tls = True
+    slow.socket = ctx.wrap_socket(slow.socket, server_side=True, do_handshake_on_connect=False)
+    threading.Thread(target=slow.serve_forever, daemon=True).start()
+    result,elapsed=run("/slow-tls", host=f"https://localhost:{slow.server_port}")
+    assert result==(1,200,0,1) and 18<=elapsed<45, (result,elapsed)
+    slow.shutdown()
+    print("PASS verified HTTPS POST after an 18-second TLS handshake delay")
     assert not failures, failures
     server.shutdown()
 print("HTTPS fixture: all checks passed (host libcurl; not 3DS TLS execution)")

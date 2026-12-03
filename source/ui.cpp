@@ -71,7 +71,14 @@ static std::string value(const View& v,int i) {
 }
 void paintTop(Painter& p,const View& v) {
     p.rect(0,0,400,240,BG);p.rect(0,0,400,28,PANEL);
-    p.text(8,6,"POCKET AGENT / 0.1",ACCENT);
+    p.text(8,6,"POCKET AGENT / 0.2.0",ACCENT);
+    if (v.diagnostics) {
+        p.text(8,34,"网络测试",ACCENT);
+        for (int i=0; i<9 && v.diagnosticScroll+i<int(v.diagnosticLines.size()); ++i)
+            p.text(8,56+i*18,v.diagnosticLines[v.diagnosticScroll+i],FG,384);
+        p.text(8,222,"上下滚动查看结果",MUTED);
+        return;
+    }
     if(v.settings) {
         p.text(8,36,"接口设置",ACCENT);
         lines(p,8,60,value(v,v.selected),384,4,FG);
@@ -80,7 +87,7 @@ void paintTop(Painter& p,const View& v) {
             "A 切换：auto 自动识别 /chat/completions；base 追加路径；endpoint 原样使用。",
             "A 输入或替换；X 清空。Key 以明文保存在 SD 卡，不显示、不写日志。",
             "填写服务商实际可用的模型名称。",
-            "总超时 10～180 秒，连接超时 15 秒；同步 DNS 可能延迟取消。",
+            "总超时 10～180 秒，含 TCP、TLS 和等待回复。同步 DNS 可能延迟取消。",
             "0 省略 max_tokens；默认 512。某些模型不接受此参数，请设 0。",
             "A 切换内置/自定义 CA。始终校验证书和主机名，不支持关闭验证。",
             "A 保存并返回。接口配置变化会清空上下文，避免发送到另一个服务。"};
@@ -105,6 +112,14 @@ static void button(Painter& p,int x,int y,int w,const std::string& label) {
 }
 void paintBottom(Painter& p,const View& v) {
     p.rect(0,0,320,240,BG);p.rect(0,0,320,26,PANEL);
+    if (v.diagnostics) {
+        p.text(8,5,v.busy ? "网络测试中" : "网络测试结果",ACCENT,304);
+        lines(p,8,34,"TCP Ping 测连接时间。HTTP 有状态码表示收到响应，401/405 也算可达。",304,4,FG);
+        button(p,8,134,148,v.busy ? "B 取消测试" : "B 返回聊天");
+        if (!v.busy) button(p,164,134,148,"A 重新测试");
+        lines(p,8,175,v.status,304,3,MUTED);
+        return;
+    }
     if(v.settings) {
         p.text(8,5,"设置 / 按 A 编辑 / X 清空 Key",ACCENT,304);
         const char* labels[]={"URL 地址","URL 模式","API Key","模型名称","总超时","max_tokens","CA 证书","保存并返回"};
@@ -119,6 +134,6 @@ void paintBottom(Painter& p,const View& v) {
     button(p,8,96,148,"A 写消息");button(p,164,96,148,v.busy ? "B 取消" : "X 发送");
     button(p,8,134,148,"Y 设置");button(p,164,134,148,"SD 导入");
     lines(p,8,170,v.status,304,3,MUTED);
-    p.text(8,224,"SELECT 新对话      START 退出",MUTED,304);
+    p.text(8,224,"B 网络测试   SELECT 新建   START 退出",MUTED,304);
 }
 }

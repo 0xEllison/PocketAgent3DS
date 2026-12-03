@@ -8,6 +8,8 @@
 #include <cstdlib>
 #include "core.hpp"
 #include "network.hpp"
+#include "diagnostics.hpp"
+#include <array>
 #include "ui.hpp"
 
 using namespace pocket;
@@ -16,11 +18,24 @@ static const char* CONFIG="sdmc:/3ds/PocketAgent/config.json";
 struct Job {
     Config config; History history; std::string prompt,ca;
     NetResult result;
+    bool testing=false;
+    std::string diagnosticUrl;
+    // Single producer appends immutable rows. UI sees only published entries.
+    std::array<std::string,16> rows;
+    std::atomic<unsigned> published{0};
     std::atomic<bool> cancel{false},done{false};
 };
 static void worker(void* ptr) {
     auto& j=*static_cast<Job*>(ptr);
-    j.result=chatRequest(j.config,j.history,j.prompt,j.ca,j.cancel);
+    if (j.testing) {
+        testNetwork(j.diagnosticUrl,"romfs:/cacert.pem",j.ca,j.cancel,[&](const std::string& line) {
+            unsigned n=j.published.load(std::memory_order_relaxed);
+            if (n<j.rows.size()) {
+                j.rows[n]=line;
+                j.published.store(n+1,std::memory_order_release);
+            }
+        });
+    } else j.result=chatRequest(j.config,j.history,j.prompt,j.ca,j.cancel);
     j.done.store(true,std::memory_order_release);
 }
 static void aptEvent(APT_HookType hook,void* ptr) {
@@ -103,10 +118,29 @@ int main() {
                 break;
         }
     };
+    unsigned displayed=0;
+    auto startTests=[&]() {
+        view.diagnostics=true;
+        view.diagnosticLines.clear();
+        view.diagnosticScroll=0;
+        displayed=0;
+        job.published.store(0);
+        if (!curl_ready) { view.status="网络服务未就绪，请检查 Wi-Fi 后重开。"; return; }
+        if (!endpointUrl(config,job.diagnosticUrl,status)) job.diagnosticUrl.clear();
+        job.ca=config.custom_ca ? std::string(DIR)+"/cacert.pem" : "romfs:/cacert.pem";
+        job.testing=true;
+        job.cancel.store(false);
+        job.done.store(false);
+        thread=threadCreate(worker,&job,128*1024,0x31,-2,false);
+        view.busy=thread!=nullptr;
+        view.status=view.busy ? "测试中，可按 B 取消。" : "无法创建网络线程。";
+    };
     while(aptMainLoop()) {
         if(thread && job.done.load(std::memory_order_acquire)) {
             threadJoin(thread,U64_MAX);threadFree(thread);thread=nullptr;view.busy=false;
-            if(job.result.ok && !job.cancel.load()) {
+            if(job.testing) {
+                view.status=job.cancel.load() ? "已取消。" : "测试完成。可拍照记录结果。";
+            } else if(job.result.ok && !job.cancel.load()) {
                 commitExchange(history,job.prompt,job.result.reply);view.draft.clear();rebuildLines(view,history);
                 view.status="回复完成。上下键滚动，L/R 翻页。";
             } else {
@@ -116,12 +150,29 @@ int main() {
             }
             job.history.clear();job.prompt.clear();job.config.api_key.clear();job.result.reply.clear();
         }
+        if (view.diagnostics) {
+            unsigned available=job.published.load(std::memory_order_acquire);
+            while (displayed<available) {
+                auto rows=wrapText(job.rows[displayed++],384);
+                view.diagnosticLines.insert(view.diagnosticLines.end(),rows.begin(),rows.end());
+                view.diagnosticScroll=std::max(0,int(view.diagnosticLines.size())-9);
+            }
+        }
         if(exiting && !thread)break;
         hidScanInput();u32 down=hidKeysDown(),repeat=hidKeysDownRepeat();
         if(down&KEY_START){exiting=true;job.cancel.store(true);view.status="正在取消并退出，请稍候……";}
         if(exiting){down=0;repeat=0;}
         touchPosition touch{};if(down&KEY_TOUCH)hidTouchRead(&touch);
-        if(view.busy) {
+        if (view.diagnostics) {
+            bool buttonRow=(down&KEY_TOUCH) && touch.py>=134 && touch.py<166;
+            if ((down&KEY_B) || (buttonRow && touch.px<160)) {
+                if (thread) { job.cancel.store(true); view.status="正在取消，等待当前网络操作返回。"; }
+                else { view.diagnostics=false; view.status="已返回聊天。"; }
+            } else if (!thread && ((down&KEY_A) || buttonRow)) startTests();
+            if (repeat&KEY_UP) --view.diagnosticScroll;
+            if (repeat&KEY_DOWN) ++view.diagnosticScroll;
+            view.diagnosticScroll=std::clamp(view.diagnosticScroll,0,std::max(0,int(view.diagnosticLines.size())-9));
+        } else if(view.busy) {
             if((down&KEY_B) || ((down&KEY_TOUCH)&&touch.px>=164&&touch.py>=96&&touch.py<128)) {
                 job.cancel.store(true);view.status="正在取消；请等网络线程结束。";
             }
@@ -132,6 +183,9 @@ int main() {
             if((down&KEY_X)&&view.selected==2)view.config.api_key.clear();
             if((down&KEY_TOUCH)&&touch.py>=28&&touch.py<204){view.selected=(touch.py-28)/22;editSetting();}
             else if(down&KEY_A)editSetting();
+        } else if ((down&KEY_B) || ((down&KEY_TOUCH) && touch.py>=221 && touch.px<100)) {
+            confirm_clear=false;
+            startTests();
         } else {
             bool write=down&KEY_A,send=down&KEY_X,settings=down&KEY_Y,import=false;
             if(down&KEY_TOUCH) {
@@ -162,7 +216,7 @@ int main() {
                 std::string unused;
                 if(!curl_ready)view.status="网络初始化失败，请退出后重试。";
                 else if(buildRequest(config,history,view.draft,unused,status)) {
-                    job.config=config;job.history=history;job.prompt=view.draft;
+                    job.testing=false;job.config=config;job.history=history;job.prompt=view.draft;
                     job.ca=config.custom_ca ? std::string(DIR)+"/cacert.pem" : "romfs:/cacert.pem";
                     job.cancel.store(false);job.done.store(false);
                     thread=threadCreate(worker,&job,128*1024,0x31,-2,false);
@@ -175,7 +229,7 @@ int main() {
                 else {confirm_clear=true;view.status="再次按 SELECT 清空对话和草稿；其他操作取消。";}
             } else if(down)confirm_clear=false;
         }
-        if(!view.settings) {
+        if(!view.settings && !view.diagnostics) {
             if(repeat&KEY_UP)--view.scroll;
             if(repeat&KEY_DOWN)++view.scroll;
             if(down&KEY_L)view.scroll-=10;

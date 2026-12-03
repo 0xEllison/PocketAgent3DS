@@ -9,3 +9,5 @@ inbox.txt
 !sdmc/3ds/PocketAgent/inbox.txt
 tests/.build/
 __pycache__/
+docs/preview-*.ppm
+.DS_Store

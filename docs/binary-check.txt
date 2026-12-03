@@ -10,7 +10,7 @@ ELF Header:
   Version:                           0x1
   Entry point address:               0x100000
   Start of program headers:          52 (bytes into file)
-  Start of section headers:          3902792 (bytes into file)
+  Start of section headers:          4536116 (bytes into file)
   Flags:                             0x5000400, Version5 EABI, hard-float ABI
   Size of this header:               52 (bytes)
   Size of program headers:           32 (bytes)
@@ -19,7 +19,7 @@ ELF Header:
   Number of section headers:         40
   Section header string table index: 39
    text	   data	    bss	    dec	    hex	filename
-1012132	   8672	  24656	1045460	  ff3d4	PocketAgent.elf
+1031204	   8672	  24656	1064532	 103e54	PocketAgent.elf
 devkitARM r68-1
 devkitarm-gcc 16.1.0-1
 libctru 2.7.0-1

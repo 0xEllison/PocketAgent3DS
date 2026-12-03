@@ -56,13 +56,14 @@ NetResult chatRequest(const Config& c,const History& h,const std::string& prompt
     set(CURLOPT_SSL_VERIFYHOST,2L);
     set(CURLOPT_CAINFO,ca_file.c_str());
     set(CURLOPT_SSLVERSION,static_cast<long>(CURL_SSLVERSION_TLSv1_2));
-    set(CURLOPT_CONNECTTIMEOUT,15L);
+    // The connect phase includes TLS. Give it the user-selected total budget.
+    set(CURLOPT_CONNECTTIMEOUT,static_cast<long>(c.timeout_seconds));
     set(CURLOPT_TIMEOUT,static_cast<long>(c.timeout_seconds));
-    set(CURLOPT_LOW_SPEED_LIMIT,1L);
-    set(CURLOPT_LOW_SPEED_TIME,20L);
+    // A non-streaming model may produce no bytes until the whole reply is ready.
+    // Keep the configured total deadline, including that silent interval.
     set(CURLOPT_NOSIGNAL,1L);
     set(CURLOPT_HTTP_VERSION,static_cast<long>(CURL_HTTP_VERSION_1_1));
-    set(CURLOPT_USERAGENT,"PocketAgent3DS/0.1.0");
+    set(CURLOPT_USERAGENT,"PocketAgent3DS/0.2.0");
     set(CURLOPT_WRITEFUNCTION,&receive);
     set(CURLOPT_WRITEDATA,&transfer);
     set(CURLOPT_XFERINFOFUNCTION,&progress);
@@ -71,11 +72,30 @@ NetResult chatRequest(const Config& c,const History& h,const std::string& prompt
     // Deliberately no verbose/debug callbacks or raw server-error logging.
     CURLcode code=setup==CURLE_OK ? curl_easy_perform(curl) : setup;
     curl_easy_getinfo(curl,CURLINFO_RESPONSE_CODE,&r.http_status);
+    std::string timeoutDetail;
+    if (code==CURLE_OPERATION_TIMEDOUT) {
+        curl_off_t dns=0, tcp=0, tls=0, sent=0, total=0;
+        curl_easy_getinfo(curl,CURLINFO_NAMELOOKUP_TIME_T,&dns);
+        curl_easy_getinfo(curl,CURLINFO_CONNECT_TIME_T,&tcp);
+        curl_easy_getinfo(curl,CURLINFO_APPCONNECT_TIME_T,&tls);
+        curl_easy_getinfo(curl,CURLINFO_SIZE_UPLOAD_T,&sent);
+        curl_easy_getinfo(curl,CURLINFO_TOTAL_TIME_T,&total);
+        const char* stage="未记录解析完成";
+        if (dns>0) stage="已解析";
+        if (tcp>0) stage="TCP 已连接";
+        if (tls>0) stage="TLS 已完成";
+        if (sent>0) stage="已上传部分正文";
+        if (sent==static_cast<curl_off_t>(body.size())) stage="正文已发出";
+        if (r.http_status) stage="已收到响应头";
+        timeoutDetail="POST "+std::to_string(total/1000)+"ms/"+std::to_string(c.timeout_seconds)+"s "+stage;
+        if (tcp>0 && !tls && !sent && !r.http_status)
+            timeoutDetail+=" TCP@"+std::to_string(tcp/1000)+"ms";
+    }
     r.curl_code=static_cast<int>(code);
     curl_easy_cleanup(curl); curl_slist_free_all(headers);
     if (cancel.load()) r.error="已取消；服务端可能已计费，请勿连续重试";
     else if (transfer.oversized) r.error="响应超过 128 KiB，已停止接收";
-    else if (code==CURLE_OPERATION_TIMEDOUT) r.error="连接或请求超时，请检查 Wi-Fi 或稍后重试";
+    else if (code==CURLE_OPERATION_TIMEDOUT) r.error=timeoutDetail;
     else if (code==CURLE_PEER_FAILED_VERIFICATION || code==CURLE_SSL_CACERT_BADFILE)
         r.error="证书验证失败，请检查主机日期、CA 文件和服务器证书链";
     else if (code==CURLE_COULDNT_RESOLVE_HOST) r.error="DNS 解析失败，请检查 Wi-Fi 和域名";

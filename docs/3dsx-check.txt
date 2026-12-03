@@ -1,6 +1,6 @@
 3DSX valid header: 44 bytes, relocation header 8, version 0, flags 0
-code=861584, rodata=150548, data=30248, bss=21576, file=2766388 bytes
+code=879624, rodata=151580, data=30248, bss=21576, file=2785584 bytes
 embedded cacert.pem verified byte-for-byte (200116 bytes)
 embedded font.paf verified byte-for-byte (1519928 bytes)
-embedded SMDH and raw RomFS verified (RomFS offset 1046156)
-sha256: 5fb2b67bdec2eba510d00d36b7e3165aa4a13150dd5daac78b0987527eed498d
+embedded SMDH and raw RomFS verified (RomFS offset 1065352)
+sha256: 1740e5fcd8a4a812eca2f6a2334cc5d470169472fc9f6047cdda4f50949a67f2
